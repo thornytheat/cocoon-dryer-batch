@@ -1,0 +1,71 @@
+{
+  "batch_key": "spring-2026-t1-a",
+  "cutoff_ts": 3600,
+  "samples": [
+    {
+      "lot_id": "SP-101",
+      "tier_id": 1,
+      "tray_index": 1,
+      "stage_ts": 1200,
+      "wet_bulb_c": 61.4,
+      "mass_loss_g": 17.6,
+      "airflow_mps": 1.82,
+      "weight_kg": 4.2,
+      "is_padding": false,
+      "sensor_ok": true,
+      "profile_rev": 1
+    },
+    {
+      "lot_id": "SP-102",
+      "tier_id": 1,
+      "tray_index": 2,
+      "stage_ts": 1800,
+      "wet_bulb_c": 62.1,
+      "mass_loss_g": 18.4,
+      "airflow_mps": 1.79,
+      "weight_kg": 4.5,
+      "is_padding": false,
+      "sensor_ok": true,
+      "profile_rev": 1
+    },
+    {
+      "lot_id": "SP-103",
+      "tier_id": 2,
+      "tray_index": 1,
+      "stage_ts": 2400,
+      "wet_bulb_c": 63.0,
+      "mass_loss_g": 19.1,
+      "airflow_mps": 1.74,
+      "weight_kg": 4.1,
+      "is_padding": false,
+      "sensor_ok": true,
+      "profile_rev": 1
+    },
+    {
+      "lot_id": "SP-104",
+      "tier_id": 2,
+      "tray_index": 2,
+      "stage_ts": 3000,
+      "wet_bulb_c": 61.8,
+      "mass_loss_g": 17.9,
+      "airflow_mps": 1.85,
+      "weight_kg": 4.3,
+      "is_padding": false,
+      "sensor_ok": true,
+      "profile_rev": 1
+    },
+    {
+      "lot_id": "SP-PAD-01",
+      "tier_id": 2,
+      "tray_index": 9,
+      "stage_ts": 2500,
+      "wet_bulb_c": 99.9,
+      "mass_loss_g": 88.0,
+      "airflow_mps": 0.0,
+      "weight_kg": 0.0,
+      "is_padding": true,
+      "sensor_ok": false,
+      "profile_rev": 1
+    }
+  ]
+}

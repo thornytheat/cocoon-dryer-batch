@@ -1,0 +1,71 @@
+{
+  "batch_key": "autumn-2026-t2-b",
+  "cutoff_ts": 4200,
+  "samples": [
+    {
+      "lot_id": "AU-201",
+      "tier_id": 1,
+      "tray_index": 1,
+      "stage_ts": 1500,
+      "wet_bulb_c": 60.8,
+      "mass_loss_g": 16.9,
+      "airflow_mps": 1.88,
+      "weight_kg": 4.0,
+      "is_padding": false,
+      "sensor_ok": true,
+      "profile_rev": 1
+    },
+    {
+      "lot_id": "AU-202",
+      "tier_id": 2,
+      "tray_index": 1,
+      "stage_ts": 2100,
+      "wet_bulb_c": 62.6,
+      "mass_loss_g": 18.2,
+      "airflow_mps": 1.77,
+      "weight_kg": 4.4,
+      "is_padding": false,
+      "sensor_ok": true,
+      "profile_rev": 1
+    },
+    {
+      "lot_id": "AU-203",
+      "tier_id": 3,
+      "tray_index": 1,
+      "stage_ts": 2800,
+      "wet_bulb_c": 63.4,
+      "mass_loss_g": 19.5,
+      "airflow_mps": 1.71,
+      "weight_kg": 4.6,
+      "is_padding": false,
+      "sensor_ok": true,
+      "profile_rev": 1
+    },
+    {
+      "lot_id": "AU-HOT-204",
+      "tier_id": 3,
+      "tray_index": 2,
+      "stage_ts": 3100,
+      "wet_bulb_c": 102.5,
+      "mass_loss_g": 34.0,
+      "airflow_mps": 0.92,
+      "weight_kg": 3.8,
+      "is_padding": false,
+      "sensor_ok": true,
+      "profile_rev": 1
+    },
+    {
+      "lot_id": "AU-FUT-205",
+      "tier_id": 3,
+      "tray_index": 3,
+      "stage_ts": 5400,
+      "wet_bulb_c": 64.0,
+      "mass_loss_g": 20.0,
+      "airflow_mps": 1.65,
+      "weight_kg": 4.1,
+      "is_padding": false,
+      "sensor_ok": true,
+      "profile_rev": 1
+    }
+  ]
+}
