@@ -12,6 +12,7 @@ from .oven_zone_reduce.contracts import QuantizedZoneSummary, ReductionScaleConf
 from .oven_zone_reduce.service import OvenZoneReduceService
 from .scorch_drift_guard.contracts import ScorchGuardPolicy
 from .scorch_drift_guard.service import ScorchDriftGuardService
+from .shift_handover.service import ShiftHandoverService
 from .silk_ckpt_store.service import SilkCkptStore
 from .tray_lot_ingest.contracts import IngestWindowPolicy, TraySample
 from .tray_lot_ingest.service import TrayLotIngestService
@@ -35,6 +36,22 @@ class CocoonDryerPipeline:
         self.reduce_svc = OvenZoneReduceService()
         self.acc_svc = AirflowStepAccService()
         self.store = SilkCkptStore(db_path=db_path)
+        self.shift_handover = ShiftHandoverService(
+            store=self.store,
+            policy=self.guard_policy,
+            reduce_service=self.reduce_svc,
+            acc_service=self.acc_svc,
+            ingest_service=self.ingest_svc,
+            norm_service=self.norm_svc,
+            reduce_config=self.reduce_config,
+            step_config=self.step_config,
+            norm_config=self.norm_config,
+        )
+        # Short aliases used by the HTTP layer and operator scripts.
+        self.shift = self.shift_handover
+        self.shift_ledger = self.shift_handover
+        self.closure_ledger = self.shift_handover
+        self.closure = self.shift_handover
         self._active_zones: dict[int, QuantizedZoneSummary] = {}
 
     def close(self) -> None:
@@ -54,6 +71,8 @@ class CocoonDryerPipeline:
     def commit_tray_lot(
         self, batch_key: str, samples: Sequence[TraySample], cutoff_ts: int,
         expected_revision: int | None = None, micro_batch_size: int = 4,
+        operator: str | None = None, shift_key: str | None = None,
+        handover_id: str | None = None,
     ) -> dict[str, Any]:
         """Run full causal ingest, norm, scorch guard, exact reduce, and WAL commit."""
         if micro_batch_size <= 0:
@@ -62,11 +81,33 @@ class CocoonDryerPipeline:
         normalized, profiles = self.norm_svc.normalize_batch(ingested.active_samples, config=self.norm_config)
         guard_rep = self.guard_svc.evaluate_batch(batch_key, normalized, policy=self.guard_policy)
         if guard_rep.batch_halted:
+            # Whole-batch rejection must preserve every per-tray alarm and open
+            # a traceable shift handover instead of leaving only a failure line.
+            profile_by_key = {
+                (item.lot_id, item.tier_id, item.tray_index): item.profile_rev
+                for item in ingested.active_samples
+            }
+            handover_info = self.shift_handover.open_from_halt(
+                batch_key=batch_key,
+                cutoff_ts=cutoff_ts,
+                report=guard_rep,
+                profile_by_key=profile_by_key,
+                operator=operator,
+                shift_key=shift_key,
+                handover_id=handover_id,
+            )
             return {
                 "status": "halted_scorch_guard", "batch_key": batch_key,
                 "quarantined_count": guard_rep.quarantined_count, "quarantine_ratio": guard_rep.quarantine_ratio,
                 "stale_profile_count": guard_rep.stale_profile_count,
                 "decisions": [d.to_dict() for d in guard_rep.decisions],
+                "evidence_persisted": True,
+                "handover_id": handover_info["handover_id"],
+                "handover_status": handover_info["handover"]["status"] if handover_info.get("handover") else None,
+                "handover_replayed": handover_info["replayed"],
+                "alarm_case_count": handover_info["alarm_count"],
+                "shift_handover": handover_info["handover"],
+                "shift_alarms": handover_info["alarms"],
             }
 
         accepted = guard_rep.accepted_samples
@@ -174,4 +215,40 @@ class CocoonDryerPipeline:
             "journal_mode": self.store.journal_mode(),
             "revisions": [r.to_dict() for r in self.store.list_revisions()],
             "scorch_holds": [h.to_dict() for h in self.store.list_scorch_holds()],
+            "shift_alarm_summary": self.shift_handover.alarm_summary(),
         }
+
+    # ------------------------------------------------------------------
+    # Shift handover / traceable closure ledger facade
+    # ------------------------------------------------------------------
+
+    def open_shift_handover(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Open (or idempotently replay) a shift handover with per-tray alarms."""
+        return self.shift_handover.open_handover(payload)
+
+    def submit_shift_return(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Apply an idempotent staged rectification return (分批回传)."""
+        return self.shift_handover.submit_return(payload).to_dict()
+
+    def get_shift_handover(self, ref: str) -> dict[str, Any] | None:
+        record = self.shift_handover.get_handover(ref)
+        return record.to_dict() if record is not None else None
+
+    def list_shift_handovers(self, status: str | None = None, limit: int = 100,
+                             offset: int = 0) -> dict[str, Any]:
+        return self.shift_handover.list_handovers(status=status, limit=limit, offset=offset).to_dict()
+
+    def query_shift_alarms(self, **filters: Any) -> dict[str, Any]:
+        return self.shift_handover.query_alarms(**filters).to_dict()
+
+    def query_shift_closures(self, **filters: Any) -> dict[str, Any]:
+        return self.shift_handover.query_closures(**filters).to_dict()
+
+    def stream_shift_alarms(self, **filters: Any):
+        return self.shift_handover.stream_alarm_cases(**filters)
+
+    def finalize_shift_handover(self, ref: str) -> dict[str, Any]:
+        return self.shift_handover.finalize_handover(ref)
+
+    def shift_alarm_summary(self, handover_id: str | None = None) -> dict[str, Any]:
+        return self.shift_handover.alarm_summary(handover_id)
